@@ -5,5 +5,5 @@
   "regions": [
     "fra1"
   ],
-  "ignoreCommand": "[ -z \"$VERCEL_GIT_PREVIOUS_SHA\" ] && exit 1; git diff --quiet HEAD^ HEAD -- . ':(exclude)data/fresh.jsonl'"
+  "ignoreCommand": "[ -z \"$VERCEL_GIT_PREVIOUS_SHA\" ] && exit 1; git diff --quiet HEAD^ HEAD -- . ':(exclude)data/fresh.jsonl' ':(exclude)data/fresh-short.jsonl'"
 }

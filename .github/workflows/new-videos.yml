@@ -1,4 +1,5 @@
-# كل 10 دقايق: يسحب الفيديوهات اللي نزلت على يوتيوب من قنوات الموقع ويضيفها لـ data/fresh.jsonl.
+# كل 10 دقايق: يسحب الفيديوهات اللي نزلت على يوتيوب من قنوات الموقع ويضيفها لـ data/fresh.jsonl
+# (والشورتس لمحسن توك في data/fresh-short.jsonl).
 # الموقع بيقرا الملف ده من GitHub على طول (src/lib/live-fresh.ts) من غير نشر جديد.
 # ومرة في اليوم (3 الفجر UTC) بيعمل نشر كامل يدخّلها في قاعدة البيانات والبحث.
 name: New videos
@@ -52,7 +53,7 @@ jobs:
 
       - name: Publish if anything new
         run: |
-          git add data/fresh.jsonl data/last-rebuild.txt 2>/dev/null || true
+          git add data/fresh.jsonl data/fresh-short.jsonl data/last-rebuild.txt 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "مفيش جديد"
             exit 0

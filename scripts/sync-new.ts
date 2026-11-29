@@ -19,6 +19,11 @@ import { MIN_SECONDS, isoSeconds, titleAllowed } from "../src/lib/video-rules.ts
 
 const KEY = process.env.YOUTUBE_API_KEY || "";
 const FRESH = "data/fresh.jsonl";
+// محسن توك (بديل تيك توك): الشورتس والفيديوهات القصيرة اللي الموقع ده بيرميها (أقل من دقيقتين) بتتحفظ هنا،
+// والتطبيقات بتقراها من GitHub على طول. نفس طلبات الحصة، من غير أي طلبات زيادة.
+const FRESH_SHORT = "data/fresh-short.jsonl";
+const SHORT_MAX = 8 * 60;
+const SHORT_KEEP_DAYS = 30;
 const MAX_AGE_DAYS = 14;
 const SLOT = 10 * 60_000;
 const ROTATE = 48; // 48 دورة × 10 دقايق = كل قناة هادية مرة كل 8 ساعات
@@ -62,6 +67,11 @@ async function main() {
     ? fs.readFileSync(FRESH, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l))
     : [];
   const freshIds = new Set<string>(freshRows.map((r) => r.id));
+  const shortRows = fs.existsSync(FRESH_SHORT)
+    ? fs.readFileSync(FRESH_SHORT, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l))
+    : [];
+  // (الشورتس اللي اتحفظت قبل كده ما بتتسحبش تفاصيلها تاني كل 10 دقايق، فده بيوفّر من الحصة كمان)
+  for (const r of shortRows) freshIds.add(r.id);
   const freshChannels = new Set<string>(freshRows.filter((r) => (r.dt || 0) >= since).map((r) => r.channel));
   const blocked = new Set(Object.keys(JSON.parse(fs.readFileSync("data/blocked_channels.json", "utf8"))));
 
@@ -108,6 +118,7 @@ async function main() {
   // 2) التفاصيل (المدة، العنوان، المشاهدات) لكل 50 فيديو مرة واحدة
   const added: string[] = [];
   const out: string[] = [];
+  const outShort: string[] = [];
   for (let k = 0; k < found.length && !stop; k += 50) {
     const batch = found.slice(k, k + 50);
     let data: any;
@@ -124,8 +135,27 @@ async function main() {
       const title = String(v.snippet?.title || "").trim();
       const duration = isoSeconds(v.contentDetails?.duration);
       if (v.snippet?.liveBroadcastContent && v.snippet.liveBroadcastContent !== "none") continue;
-      if (duration < MIN_SECONDS || !titleAllowed(title, ch.grp)) continue;
       const field = ch.field || (topicOf.get(ch.name) as { tp: string } | undefined)?.tp || "دروس عامة";
+      if (duration > 0 && duration < MIN_SECONDS && duration <= SHORT_MAX) {
+        // شورت: نفس قواعد العناوين (من غير أغاني ولا أفلام)، بس "#shorts" مسموحة هنا
+        if (titleAllowed(title.replace(/#shorts?\b/gi, "").trim(), ch.grp)) {
+          outShort.push(
+            JSON.stringify({
+              id: v.id,
+              title,
+              duration,
+              views: Number(v.statistics?.viewCount || 0),
+              channel: ch.name,
+              channel_id: ch.id,
+              group: ch.grp,
+              field,
+              dt: dayNum(Date.parse(v.snippet.publishedAt)),
+            })
+          );
+        }
+        continue;
+      }
+      if (duration < MIN_SECONDS || !titleAllowed(title, ch.grp)) continue;
       out.push(
         JSON.stringify({
           id: v.id,
@@ -144,7 +174,13 @@ async function main() {
   }
 
   if (out.length) fs.appendFileSync(FRESH, out.join("\n") + "\n");
-  console.log(`فحصنا ${due.length} قناة (${units} وحدة من الحصة)، ولقينا ${found.length} جديد، دخل منهم ${out.length}.`);
+  // ملف الشورتس: الجديد + اللي لسه في آخر 30 يوم بس (عشان الملف يفضل صغير وسريع على الموبايل)
+  const keepSince = dayNum(now - SHORT_KEEP_DAYS * 86400_000);
+  const shortLines = [...shortRows.filter((r) => (r.dt || 0) >= keepSince).map((r) => JSON.stringify(r)), ...outShort];
+  if (outShort.length || shortLines.length !== shortRows.length + outShort.length || !fs.existsSync(FRESH_SHORT)) {
+    fs.writeFileSync(FRESH_SHORT, shortLines.length ? shortLines.join("\n") + "\n" : "");
+  }
+  console.log(`فحصنا ${due.length} قناة (${units} وحدة من الحصة)، ولقينا ${found.length} جديد، دخل منهم ${out.length}، وشورتس لمحسن توك ${outShort.length}.`);
   for (const a of added) console.log("  + " + a);
   if (stop) console.log("الحصة اليومية خلصت، الباقي في الدورة الجاية.");
 }

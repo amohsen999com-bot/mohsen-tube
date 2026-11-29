@@ -16,6 +16,7 @@ services:
     buildFilter:
       ignoredPaths:
         - data/fresh.jsonl
+        - data/fresh-short.jsonl
         - "**/*.md"
     envVars:
       - key: NEXT_PUBLIC_SITE_URL
