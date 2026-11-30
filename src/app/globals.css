@@ -1689,8 +1689,8 @@ body {
   .nt-min:active { transform: scale(.88); background: rgba(0, 0, 0, .55); }
 }
 /* مخفي لحد ما تضغط على الفيديو، وبعدها بيظهر كام ثانية */
-.dock .nt-min { opacity: 0; pointer-events: none; }
-.dock.min-on .nt-min { opacity: 1; pointer-events: auto; }
+.dock .nt-min, .dock .nt-fs { opacity: 0; pointer-events: none; }
+.dock.min-on .nt-min, .dock.min-on .nt-fs { opacity: 1; pointer-events: auto; }
 .dock:focus { outline: none; }
 
 @media (max-width: 760px) { .dock.mini.float { width: min(54vw, 250px); } }

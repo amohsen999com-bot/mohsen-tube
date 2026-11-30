@@ -566,6 +566,7 @@ export function VideoDock() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!currentVideo || isMini) return;
       if (e.key === "Escape" && isFullscreen) {
+        wantFullRef.current = false;
         setIsFullscreen(false);
         if (document.fullscreenElement) {
           document.exitFullscreen().catch(() => {});
@@ -622,6 +623,8 @@ export function VideoDock() {
 
   /** True while the browser's real fullscreen is on (not the rotated CSS fallback used on iPhone) */
   const realFullRef = useRef(false);
+  /** The fullscreen button was pressed and not pressed again yet */
+  const wantFullRef = useRef(false);
   // Leaving real fullscreen with the phone's back gesture / Esc must also leave our fullscreen layout
   useEffect(() => {
     const onChange = () => {
@@ -631,6 +634,12 @@ export function VideoDock() {
       if (fsEl && fsEl.tagName === "IFRAME" && dockRef.current?.contains(fsEl)) {
         orientation?.lock?.("landscape").catch(() => {});
       }
+      // Our fullscreen button: the layout switches only now that the browser is really fullscreen, like YouTube
+      if (fsEl && fsEl === dockRef.current) {
+        realFullRef.current = true;
+        setIsFullscreen(true);
+        orientation?.lock?.("landscape").catch(() => {});
+      }
       if (!fsEl) {
         try {
           orientation?.unlock?.();
@@ -638,6 +647,7 @@ export function VideoDock() {
       }
       if (!fsEl && realFullRef.current) {
         realFullRef.current = false;
+        wantFullRef.current = false;
         setIsFullscreen(false);
       }
     };
@@ -647,17 +657,26 @@ export function VideoDock() {
 
   const toggleFullscreen = () => {
     const next = !isFullscreen;
-    setIsFullscreen(next);
     const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
     if (next) {
-      dockRef.current
-        ?.requestFullscreen?.()
-        .then(() => {
-          realFullRef.current = true;
-          return orientation?.lock?.("landscape");
-        })
-        .catch(() => {});
+      // Like YouTube's site: ask for real fullscreen and the sideways lock in the same moment, and let the phone
+      // do the turn. Our layout waits for the browser (fullscreenchange), so the player never turns by itself first
+      // and then jumps back. Only where real fullscreen isn't available (iPhone) the CSS turn is used right away.
+      wantFullRef.current = true;
+      const el = dockRef.current;
+      if (el?.requestFullscreen) {
+        el.requestFullscreen({ navigationUI: "hide" }).catch(() => setIsFullscreen(true));
+        orientation?.lock?.("landscape").catch(() => {});
+        // (a browser that never answers the request still gets the fullscreen layout)
+        window.setTimeout(() => {
+          if (wantFullRef.current && !document.fullscreenElement) setIsFullscreen(true);
+        }, 1000);
+      } else {
+        setIsFullscreen(true);
+      }
     } else {
+      wantFullRef.current = false;
+      setIsFullscreen(false);
       try {
         orientation?.unlock?.();
       } catch {}
@@ -758,7 +777,8 @@ export function VideoDock() {
   // comes back to the page so the next tap is noticed too.
   const [minShown, setMinShown] = useState(false);
   useEffect(() => {
-    if (isMini || isFullscreen || !currentVideo) {
+    // (also in fullscreen: the fullscreen button hides and comes back the same way)
+    if (isMini || !currentVideo) {
       setMinShown(false);
       return;
     }
@@ -780,8 +800,9 @@ export function VideoDock() {
       window.removeEventListener("blur", onBlur);
       window.clearTimeout(hideT);
       window.clearTimeout(backT);
+      setMinShown(false);
     };
-  }, [isMini, isFullscreen, currentVideo]);
+  }, [isMini, currentVideo]);
 
   // Swipe down on the watch page (from right under the video, when the page is at the top) to shrink it.
   // The video itself is YouTube's player, which keeps its own touches, so the pull starts under it.
