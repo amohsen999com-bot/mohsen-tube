@@ -1003,7 +1003,8 @@ body.hdr-hide .top { transform: translateY(-100%); box-shadow: none; }
 
 /* موبايل: صف فوق (اللوجو، التبويبات، الأيقونات) والبحث تحته */
 @media (max-width: 860px) {
-  .top { grid-template-columns: 1fr auto; grid-template-areas: "start end" "search search"; height: auto; gap: 10px 8px; padding: 10px 14px 12px; }
+  .top { grid-template-columns: 1fr auto; grid-template-areas: "start end" "search search"; height: auto; gap: 10px 8px; padding: 10px 14px 12px;
+    padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
   .hdr-start { grid-area: start; gap: 12px; }
   .hdr-end { grid-area: end; }
   .top .search { grid-area: search; height: 42px; }
@@ -1014,7 +1015,8 @@ body.hdr-hide .top { transform: translateY(-100%); box-shadow: none; }
 /* موبايل صغير: ٣ صفوف مرتبة بدل ما كله يتزنق في صف واحد
    ١) اللوجو يمين والأيقونات شمال  ٢) البحث بعرض الشاشة  ٣) التبويبين كمفتاح واحد بنصّين متساويين */
 @media (max-width: 600px) {
-  .top { grid-template-columns: 1fr auto; grid-template-areas: "logo end" "search search" "tabs tabs"; gap: 10px 8px; padding: 10px 14px 10px; }
+  .top { grid-template-columns: 1fr auto; grid-template-areas: "logo end" "search search" "tabs tabs"; gap: 10px 8px; padding: 10px 14px 10px;
+    padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
   .hdr-start { display: contents; }
   .logo { grid-area: logo; justify-self: start; }
   .hdr-end { grid-area: end; gap: 2px; }
