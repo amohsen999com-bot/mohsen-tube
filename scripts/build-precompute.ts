@@ -9,9 +9,10 @@ export {};
 process.env.MOHSEN_DB_READONLY = "0";
 process.env.MOHSEN_LIVE_FRESH = "off";
 
-const { getDb, writePrebuilt } = await import("../src/lib/db.ts");
+const { getDb, slimSearchIndex, writePrebuilt } = await import("../src/lib/db.ts");
 
 const t0 = performance.now();
+slimSearchIndex(); // first: it compacts the file, and the prebuilt fingerprint is taken after it
 const keys = writePrebuilt();
 const db = getDb();
 db.exec("ANALYZE;");

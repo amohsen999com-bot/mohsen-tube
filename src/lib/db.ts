@@ -131,6 +131,40 @@ function prebuilt<T>(key: string, compute: () => T): T {
   return value;
 }
 
+/**
+ * Build step only (changes the deployed copy, never the repo catalog): the search index keeps its own second
+ * copy of every title, channel and token. It's rebuilt "contentless" (words only) plus a small row→id map,
+ * with the same row numbers, so search returns the same results from a file about 30% smaller. That file is
+ * packed into the server functions of every deployment, which is what fills the host's function storage.
+ */
+export function slimSearchIndex(): void {
+  const db = getDb();
+  if (db.prepare(`SELECT 1 FROM sqlite_master WHERE name = 'fts_map'`).get()) return;
+  db.exec(`
+    BEGIN;
+    CREATE TABLE fts_map (rowid INTEGER PRIMARY KEY, id TEXT NOT NULL);
+    INSERT INTO fts_map (rowid, id) SELECT rowid, id FROM videos_fts;
+    CREATE VIRTUAL TABLE fts_slim USING fts5(id UNINDEXED, tokens, norm_title, norm_channel, content='', tokenize='unicode61');
+    INSERT INTO fts_slim (rowid, id, tokens, norm_title, norm_channel)
+      SELECT rowid, id, tokens, norm_title, norm_channel FROM videos_fts ORDER BY rowid;
+    DROP TABLE videos_fts;
+    ALTER TABLE fts_slim RENAME TO videos_fts;
+    COMMIT;
+    INSERT INTO videos_fts (videos_fts) VALUES ('optimize');
+    VACUUM;
+  `);
+}
+
+/** Matching video ids, from either shape of the index (full in the repo catalog, slim in a deployment). */
+let _ftsSql: string | null = null;
+function ftsSql(db: DatabaseSync): string {
+  if (!_ftsSql)
+    _ftsSql = db.prepare(`SELECT 1 FROM sqlite_master WHERE name = 'fts_map'`).get()
+      ? `SELECT m.id AS id FROM videos_fts JOIN fts_map m ON m.rowid = videos_fts.rowid WHERE videos_fts MATCH ? LIMIT 300`
+      : `SELECT id FROM videos_fts WHERE videos_fts MATCH ? LIMIT 300`;
+  return _ftsSql;
+}
+
 /** Build step: compute and store every prebuilt result (the database must be writable). */
 export function writePrebuilt(): string[] {
   const db = getDb();
@@ -858,16 +892,12 @@ export function searchVideos(
   const orMatch = termClauses.join(" OR ");
 
   let candidateIds = db
-    .prepare(
-      `SELECT id FROM videos_fts WHERE videos_fts MATCH ? LIMIT 300`
-    )
+    .prepare(ftsSql(db))
     .all(andMatch) as Array<{ id: string }>;
 
   if (candidateIds.length < 30 && termClauses.length > 1) {
     const more = db
-      .prepare(
-        `SELECT id FROM videos_fts WHERE videos_fts MATCH ? LIMIT 300`
-      )
+      .prepare(ftsSql(db))
       .all(orMatch) as Array<{ id: string }>;
     const seen = new Set(candidateIds.map((r) => r.id));
     for (const m of more) {
