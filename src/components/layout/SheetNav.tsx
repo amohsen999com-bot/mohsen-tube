@@ -29,6 +29,9 @@ export function SheetNav() {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      // A button inside the card (the ⋮ menu) does its own thing: it never opens the video
+      const btn = (e.target as Element).closest("button, [role='button']");
+      if (btn && a.contains(btn)) return;
       const url = new URL(a.href, window.location.href);
       if (url.origin !== window.location.origin || !url.pathname.startsWith("/watch/")) return;
       if (window.location.pathname.startsWith("/watch")) return;
