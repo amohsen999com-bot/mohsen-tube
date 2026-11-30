@@ -583,7 +583,8 @@ export const AlgoEngine = {
       delete m.f["n:t:" + tp];
       for (const w of normArabic(tp).split(/s+/).filter((x) => x.length > 2)) delete m.f["w:" + w];
     }
-    writeLocal("nt_interests", topics.slice(0, 12));
+    // (all of them: "دينك" has no limit, the other sections at most 8, enforced in the picker)
+    writeLocal("nt_interests", topics.slice(0, 40));
     for (const tp of topics.filter((t) => !before.includes(t))) {
       bumpFeature("t:" + tp, 2.2);
       for (const w of normArabic(tp).split(/\s+/).filter(Boolean)) {

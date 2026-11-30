@@ -5,7 +5,6 @@ import { Header } from "@/components/layout/Header";
 import { VideoDock } from "@/components/player/VideoDock";
 import { SignInGate } from "@/components/modals/SignInGate";
 import { SheetNav } from "@/components/layout/SheetNav";
-import { Splash } from "@/components/layout/Splash";
 
 import { SITE } from "@/lib/site";
 
@@ -91,7 +90,6 @@ export default function RootLayout({
           <SignInGate />
           <SheetNav />
         </PlayerProvider>
-        <Splash />
       </body>
     </html>
   );

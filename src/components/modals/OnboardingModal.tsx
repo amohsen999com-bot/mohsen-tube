@@ -38,17 +38,33 @@ const WHO_OPTIONS: Array<[string, string]> = [
 
 /** Picking 3+ topics gives the engine enough to start from; the meter nudges toward it without forcing. */
 const GOOD_START = 3;
-
+/** At most 8 interests, not counting the "دينك" section (العلم الشرعي stays open) */
+const MAX_PICKS = 8;
+const FREE_TOPICS = new Set(SECTIONS[0][1]);
+const countedPicks = (list: string[]) => list.filter((t) => !FREE_TOPICS.has(t)).length;
 
 export function OnboardingModal({ onDone }: { onDone: () => void }) {
   // Opened again from "غيّر اهتماماتك": your current picks are already ticked
   const [selectedTopics, setSelectedTopics] = useState<string[]>(() => readLocal<string[]>("nt_interests", []));
   const [selectedWho, setSelectedWho] = useState<string[]>([]);
 
+  const [limitHit, setLimitHit] = useState(false);
+  useEffect(() => {
+    if (!limitHit) return;
+    const t = window.setTimeout(() => setLimitHit(false), 2600);
+    return () => window.clearTimeout(t);
+  }, [limitHit]);
+
   const toggleTopic = (tp: string) => {
-    setSelectedTopics((prev) =>
-      prev.includes(tp) ? prev.filter((x) => x !== tp) : [...prev, tp]
-    );
+    if (selectedTopics.includes(tp)) {
+      setSelectedTopics(selectedTopics.filter((x) => x !== tp));
+      return;
+    }
+    if (!FREE_TOPICS.has(tp) && countedPicks(selectedTopics) >= MAX_PICKS) {
+      setLimitHit(true);
+      return;
+    }
+    setSelectedTopics([...selectedTopics, tp]);
   };
 
   const toggleWho = (val: string) => {
@@ -102,7 +118,9 @@ export function OnboardingModal({ onDone }: { onDone: () => void }) {
                 <i key={i} className={i < picked ? "on" : ""} />
               ))}
             </span>
-            {ready
+            {limitHit
+              ? `أقصى حاجة ${MAX_PICKS} اهتمامات (العلم الشرعي مفتوح)`
+              : ready
               ? "ممتاز، كده نقدر نبدأ صح"
               : picked === 0
                 ? `اختار ${GOOD_START} حاجات أو أكتر لترشيحات أدق`

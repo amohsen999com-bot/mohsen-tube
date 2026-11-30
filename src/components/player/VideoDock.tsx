@@ -753,6 +753,36 @@ export function VideoDock() {
     else router.push(lastBrowsePathRef.current || "/");
   }, [router]);
 
+  // The "صغّر" chevron stays hidden and shows for a few seconds when you tap the video. The video is YouTube's
+  // own player (its frame keeps the taps), so a tap is noticed by the frame taking the focus; the focus then
+  // comes back to the page so the next tap is noticed too.
+  const [minShown, setMinShown] = useState(false);
+  useEffect(() => {
+    if (isMini || isFullscreen || !currentVideo) {
+      setMinShown(false);
+      return;
+    }
+    let hideT = 0;
+    let backT = 0;
+    const onBlur = () => {
+      window.setTimeout(() => {
+        const a = document.activeElement;
+        if (!a || a.tagName !== "IFRAME" || !dockRef.current?.contains(a)) return;
+        setMinShown(true);
+        window.clearTimeout(hideT);
+        hideT = window.setTimeout(() => setMinShown(false), 3000);
+        window.clearTimeout(backT);
+        backT = window.setTimeout(() => dockRef.current?.focus({ preventScroll: true }), 150);
+      }, 0);
+    };
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("blur", onBlur);
+      window.clearTimeout(hideT);
+      window.clearTimeout(backT);
+    };
+  }, [isMini, isFullscreen, currentVideo]);
+
   // Swipe down on the watch page (from right under the video, when the page is at the top) to shrink it.
   // The video itself is YouTube's player, which keeps its own touches, so the pull starts under it.
   useEffect(() => {
@@ -1029,8 +1059,11 @@ export function VideoDock() {
         hidden={!currentVideo}
         className={`dock ${isMini ? "mini" : ""} ${floating ? "float" : ""} ${veil ? "over-veil" : ""} ${
           controlsVisible ? "ctl-on" : ""
-        } ${!isPlaying ? "is-paused" : ""} ${isFullscreen ? "is-full" : ""} ${ytControls ? "yt-native" : ""}`}
+        } ${!isPlaying ? "is-paused" : ""} ${isFullscreen ? "is-full" : ""} ${ytControls ? "yt-native" : ""} ${
+          minShown ? "min-on" : ""
+        }`}
         style={dockStyle}
+        tabIndex={-1}
         onPointerMove={wakeControls}
         onPointerLeave={() => {
           if (isPlaying && !isSeeking) setControlsVisible(false);

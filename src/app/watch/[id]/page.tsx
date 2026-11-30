@@ -451,7 +451,7 @@ export default function WatchPage({
             </div>
 
             {series?.nextVideo && (
-              <Link className="btn act-next" href={`/watch/${series.nextVideo.id}`} onClick={() => rememberSeries(series.id)}>
+              <Link className="btn act-next" href={`/watch/${series.nextVideo.id}`} replace onClick={() => rememberSeries(series.id)}>
                 الحلقة اللي بعدها →
               </Link>
             )}
@@ -552,7 +552,7 @@ export default function WatchPage({
             <ol ref={seriesListRef}>
               {series.videos.map((ep) => (
                 <li key={ep.id} className={ep.id === video.id ? "on" : ""}>
-                  <Link href={`/watch/${ep.id}`} onClick={() => rememberSeries(series.id)}>
+                  <Link href={`/watch/${ep.id}`} replace onClick={() => rememberSeries(series.id)}>
                     {ep.t} <small className="muted">({formatDuration(ep.d)})</small>
                   </Link>
                 </li>
