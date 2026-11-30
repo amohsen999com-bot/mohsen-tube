@@ -801,6 +801,8 @@ h2.sec::before { transform-origin: bottom; animation: growUp .9s var(--ease) bot
   padding: 4px 12px; border-radius: 12px; box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .8); animation: lkToast 1.7s var(--ease) forwards; }
 @keyframes lkToast { 0% { opacity: 0; transform: translate(50%, 8px) scale(.8); } 15% { opacity: 1; transform: translate(50%, 0) scale(1.05); }
   25% { transform: translate(50%, 0) scale(1); } 75% { opacity: 1; transform: translate(50%, -4px); } 100% { opacity: 0; transform: translate(50%, -14px); } }
+@keyframes lkToastPhone { 0% { opacity: 0; transform: translateY(8px) scale(.8); } 15% { opacity: 1; transform: translateY(0) scale(1.05); }
+  25% { transform: scale(1); } 75% { opacity: 1; transform: translateY(-4px); } 100% { opacity: 0; transform: translateY(-14px); } }
 
 /* زرار التشغيل بتاعنا فوق الفيديو: دايرة نبيتي بخط دهبي رفيع، بتظهر وتختفي بهدوء */
 .dock-tap { position: absolute; inset: 0; z-index: 2; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
@@ -1594,7 +1596,8 @@ body {
   .owner-row .actions .act-next { order: 7; grid-column: 1 / -1; min-height: 42px; flex-direction: row; font-size: 14px; color: var(--gold-soft);
     background: rgba(210, 159, 34, .1); margin-top: 4px; }
   .owner-row .actions .more-menu { left: 0; right: auto; }
-  .lk-toast { right: 0; transform: none; }
+  /* (its own animation: the shared one shifts it half its width to the right, off the screen) */
+  .lk-toast { right: 0; transform: none; font-size: 14px; animation-name: lkToastPhone; }
 
   .ask { padding: 14px 14px 12px; border-radius: 16px; border-color: rgba(242, 237, 226, .08);
     background: linear-gradient(180deg, rgba(210, 159, 34, .07), rgba(210, 159, 34, .02)); }
